@@ -18,7 +18,8 @@
     width: 100%; max-width: 720px; height: 100%; max-height: 720px;
     background: #fff; border-radius: 4vmin;
     box-shadow: 0 6px 24px rgba(0,0,0,.08);
-    display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    gap: clamp(5px, 1.8vmin, 16px);
     padding: 4vmin;
   }
   h1 { font-size: clamp(16px, 5vmin, 40px); color: #6b7280; font-weight: 600; }
@@ -27,7 +28,17 @@
     font-variant-numeric: tabular-nums; transition: color .15s;
   }
   #num.pos { color: #0e7c86; } #num.neg { color: #d9480f; }
-  .row { display: flex; gap: 4vmin; width: 100%; justify-content: center; }
+  .unit-group {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: clamp(5px, 2vmin, 14px);
+    width: 100%; max-width: 400px;
+  }
+  .unit-button {
+    flex: none; max-width: none; aspect-ratio: auto; min-height: clamp(28px, 8vmin, 52px);
+    padding: 0 1vmin; font-size: clamp(13px, 4vmin, 28px);
+    background: #e5e7eb; color: #374151; border: 2px solid transparent;
+  }
+  .unit-button.selected { background: #0e7c86; color: #fff; }
+  .row { display: flex; gap: clamp(8px, 4vmin, 32px); width: 100%; justify-content: center; }
   button {
     flex: 1; max-width: 200px; aspect-ratio: 1.6;
     font-size: clamp(22px, 10vmin, 90px); font-weight: 700;
@@ -42,35 +53,103 @@
     font-size: clamp(13px, 3.6vmin, 28px); padding: 1.6vmin 5vmin;
     background: #e5e7eb; color: #374151;
   }
+  .unit-hint { font-size: clamp(10px, 2.4vmin, 16px); color: #9ca3af; }
   .hint { font-size: clamp(11px, 2.6vmin, 18px); color: #9ca3af; }
+  @media (max-height: 360px) {
+    .card { padding: clamp(8px, 3vmin, 16px); gap: 3px; }
+    #num { font-size: clamp(42px, 22vmin, 180px); }
+    .row { gap: clamp(8px, 3vmin, 16px); }
+    .row button { aspect-ratio: 2; }
+    .unit-button { min-height: 26px; }
+    #reset { padding: 1vmin 4vmin; }
+  }
 </style>
 </head>
 <body>
   <div class="card">
     <h1>카운터</h1>
     <div id="num">0</div>
+    <div class="unit-group" role="group" aria-label="증감 단위">
+      <button id="unit-1" class="unit-button" data-unit="1" aria-pressed="true">1</button>
+      <button id="unit-5" class="unit-button" data-unit="5" aria-pressed="false">5</button>
+      <button id="unit-10" class="unit-button" data-unit="10" aria-pressed="false">10</button>
+    </div>
     <div class="row">
       <button id="minus" title="빼기">−</button>
       <button id="plus" title="더하기">+</button>
     </div>
     <button id="reset" title="초기화">초기화</button>
+    <div class="unit-hint">단위 선택: 1 / 5 / 10 (키보드: 1 / 5)</div>
     <div class="hint">키보드: + / − / 0</div>
   </div>
 <script>
-  let n = 0;
+  const steps = [1, 5, 10];
+  const storageKeys = { value: 'counter.value', step: 'counter.step' };
+  function getSavedNumber(key) {
+    try {
+      return Number(localStorage.getItem(key));
+    } catch {
+      return NaN;
+    }
+  }
+  const savedValue = getSavedNumber(storageKeys.value);
+  const savedStep = getSavedNumber(storageKeys.step);
+  let n = Number.isFinite(savedValue) ? savedValue : 0;
+  let step = steps.includes(savedStep) ? savedStep : 1;
   const el = document.getElementById('num');
+  const unitButtons = document.querySelectorAll('.unit-button');
+
+  function save() {
+    try {
+      localStorage.setItem(storageKeys.value, n);
+      localStorage.setItem(storageKeys.step, step);
+    } catch {
+      // 저장소를 사용할 수 없어도 현재 세션의 카운터는 계속 동작합니다.
+    }
+  }
+
   function render() {
     el.textContent = n;
     el.className = n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+    unitButtons.forEach(button => {
+      const selected = Number(button.dataset.unit) === step;
+      button.className = selected ? 'unit-button selected' : 'unit-button';
+      button.setAttribute('aria-pressed', String(selected));
+    });
   }
-  document.getElementById('plus').onclick = () => { n++; render(); };
-  document.getElementById('minus').onclick = () => { n--; render(); };
-  document.getElementById('reset').onclick = () => { n = 0; render(); };
-  document.addEventListener('keydown', e => {
-    if (['+', '=', 'ArrowRight', 'ArrowUp'].includes(e.key)) { n++; render(); }
-    else if (['-', '_', 'ArrowLeft', 'ArrowDown'].includes(e.key)) { n--; render(); }
-    else if (['0', 'Escape'].includes(e.key)) { n = 0; render(); }
+
+  function change(amount) {
+    n += amount;
+    save();
+    render();
+  }
+
+  function reset() {
+    n = 0;
+    save();
+    render();
+  }
+
+  function selectStep(nextStep) {
+    step = nextStep;
+    save();
+    render();
+  }
+
+  document.getElementById('plus').onclick = () => change(step);
+  document.getElementById('minus').onclick = () => change(-step);
+  document.getElementById('reset').onclick = reset;
+  unitButtons.forEach(button => {
+    button.onclick = () => selectStep(Number(button.dataset.unit));
   });
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (['+', '=', 'ArrowRight', 'ArrowUp'].includes(e.key)) change(step);
+    else if (['-', '_', 'ArrowLeft', 'ArrowDown'].includes(e.key)) change(-step);
+    else if (['1', '5'].includes(e.key)) selectStep(Number(e.key));
+    else if (['0', 'Escape'].includes(e.key)) reset();
+  });
+  render();
 </script>
 </body>
 </html>

@@ -1,6 +1,6 @@
 {
   "name": "electron-counter",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "플러스/마이너스 카운터 (Electron 연습용)",
   "main": "main.js",
   "author": "김태하",
