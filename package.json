@@ -1,0 +1,33 @@
+{
+  "name": "electron-counter",
+  "version": "1.0.0",
+  "description": "플러스/마이너스 카운터 (Electron 연습용)",
+  "main": "main.js",
+  "author": "김태하",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.taeha.electroncounter",
+    "productName": "Counter",
+    "files": [
+      "main.js",
+      "index.html"
+    ],
+    "directories": {
+      "output": "dist"
+    },
+    "win": {
+      "target": "portable"
+    },
+    "portable": {
+      "artifactName": "Counter.exe"
+    }
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.18.0"
+  }
+}

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>카운터</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; }
+  body {
+    font-family: 'Malgun Gothic', 'Segoe UI', sans-serif;
+    background: #f4f6fb; color: #1f2937;
+    display: flex; align-items: center; justify-content: center;
+    padding: 4vmin; user-select: none;
+  }
+  .card {
+    width: 100%; max-width: 720px; height: 100%; max-height: 720px;
+    background: #fff; border-radius: 4vmin;
+    box-shadow: 0 6px 24px rgba(0,0,0,.08);
+    display: flex; flex-direction: column; align-items: center; justify-content: space-evenly;
+    padding: 4vmin;
+  }
+  h1 { font-size: clamp(16px, 5vmin, 40px); color: #6b7280; font-weight: 600; }
+  #num {
+    font-size: clamp(48px, 26vmin, 260px); font-weight: 800; line-height: 1;
+    font-variant-numeric: tabular-nums; transition: color .15s;
+  }
+  #num.pos { color: #0e7c86; } #num.neg { color: #d9480f; }
+  .row { display: flex; gap: 4vmin; width: 100%; justify-content: center; }
+  button {
+    flex: 1; max-width: 200px; aspect-ratio: 1.6;
+    font-size: clamp(22px, 10vmin, 90px); font-weight: 700;
+    border: none; border-radius: 3vmin; cursor: pointer; color: #fff;
+    transition: transform .08s, filter .15s;
+  }
+  button:hover { filter: brightness(1.08); }
+  button:active { transform: scale(.95); }
+  #minus { background: #d9480f; } #plus { background: #0e7c86; }
+  #reset {
+    flex: none; aspect-ratio: auto; max-width: none;
+    font-size: clamp(13px, 3.6vmin, 28px); padding: 1.6vmin 5vmin;
+    background: #e5e7eb; color: #374151;
+  }
+  .hint { font-size: clamp(11px, 2.6vmin, 18px); color: #9ca3af; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>카운터</h1>
+    <div id="num">0</div>
+    <div class="row">
+      <button id="minus" title="빼기">−</button>
+      <button id="plus" title="더하기">+</button>
+    </div>
+    <button id="reset" title="초기화">초기화</button>
+    <div class="hint">키보드: + / − / 0</div>
+  </div>
+<script>
+  let n = 0;
+  const el = document.getElementById('num');
+  function render() {
+    el.textContent = n;
+    el.className = n > 0 ? 'pos' : n < 0 ? 'neg' : '';
+  }
+  document.getElementById('plus').onclick = () => { n++; render(); };
+  document.getElementById('minus').onclick = () => { n--; render(); };
+  document.getElementById('reset').onclick = () => { n = 0; render(); };
+  document.addEventListener('keydown', e => {
+    if (['+', '=', 'ArrowRight', 'ArrowUp'].includes(e.key)) { n++; render(); }
+    else if (['-', '_', 'ArrowLeft', 'ArrowDown'].includes(e.key)) { n--; render(); }
+    else if (['0', 'Escape'].includes(e.key)) { n = 0; render(); }
+  });
+</script>
+</body>
+</html>
